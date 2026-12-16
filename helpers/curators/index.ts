@@ -71,6 +71,7 @@ export interface CuratorConfig {
       deadFrom?: string;
       morpho?: Array<string>;
       morphoV2?: Array<string>;
+      morphoVaultWindows?: Record<string, { from?: string; until?: string }>;
       euler?: Array<string>;
 
       // initial owner of morpho vaults
@@ -915,6 +916,9 @@ export function getCuratorExport(curatorConfig: CuratorConfig): SimpleAdapter {
   const exportObject: BaseAdapter = {}
 
   Object.entries(curatorConfig.vaults).map(([chain, vaults]) => {
+    const morphoVaultWindows = new Map(
+      Object.entries(vaults.morphoVaultWindows ?? {}).map(([vault, window]) => [vault.toLowerCase(), window]),
+    )
     exportObject[chain] = {
       fetch: (async (options: FetchOptions) => {
         let dailyFees = options.createBalances()
@@ -928,8 +932,14 @@ export function getCuratorExport(curatorConfig: CuratorConfig): SimpleAdapter {
           ? await getBlacklistedVaultsForChain(options)
           : new Set<string>()
         const isIncluded = (vault: string) => !excluded.has(vault.toLowerCase())
-        const morphoVaults = morpho.filter(isIncluded)
-        const morphoVaultsV2 = morphoV2.filter(isIncluded)
+        const isMorphoVaultIncluded = (vault: string) => {
+          const window = morphoVaultWindows.get(vault.toLowerCase())
+          return isIncluded(vault)
+            && (!window?.from || options.dateString >= window.from)
+            && (!window?.until || options.dateString < window.until)
+        }
+        const morphoVaults = morpho.filter(isMorphoVaultIncluded)
+        const morphoVaultsV2 = morphoV2.filter(isMorphoVaultIncluded)
         const eulerVaults = euler.filter(isIncluded)
 
         if (morphoVaults.length || morphoVaultsV2.length) {

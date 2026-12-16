@@ -8,6 +8,18 @@ const zerolendMultisigs = [
   '0x1f906603A027E686b43Fab7f395C11228EbE8ff4',
 ];
 
+// First full UTC day after each vault's SetCurator event appointing Waterline.
+const waterlineVaultTransfers = {
+  // https://etherscan.io/tx/0x6247df118c207ab9435691f95e77347e37c9448dbdd94d9fc136022f743cd94e
+  '0xbeEF346d7099865208Ff331e4f648f4154DDAa05': '2026-06-23', // Reservoir USDC (V1)
+  // https://etherscan.io/tx/0xa08761f85b802c04cc3149312ee43722b2a57b70aa1b107de3df93533719904c
+  '0xBEeF1f5Bd88285E5B239B6AAcb991d38ccA23Ac9': '2026-06-23', // infiniFi USDC (V1)
+  // https://etherscan.io/tx/0xe8167a44f8e1d0f9e85f9eddf73fbc491cb902b4b208eb91062df3b9bb78c0d7
+  '0xBEeFF047C03714965a54b671A37C18beF6b96210': '2026-06-23', // Reservoir USDC (V2)
+  // https://etherscan.io/tx/0x4cd530578b6e4973ae92c9f57dbd697f1fa3ff83402f9eba6f70082ab6cb5a15
+  '0xAb5955EB671d150527f8E61A42B703832F86616C': '2026-06-30', // M1 USDC (V2)
+};
+
 // Lagoon share prices move at each settlement: hourly windows value each one on its own opening supply and price
 const lagoonCurator = (curator: string) => ({
   breakdownFees: true,
@@ -1059,6 +1071,7 @@ const configs: Record<string, CuratorConfig> = {
       // these vaults are owned today by 0x4D7bd498 on ethereum and 0x639bfA26 on base). Morpho's
       // curators API names the curator of every vault called out below "Steakhouse Financial".
       [CHAIN.ETHEREUM]: {
+        morphoVaultWindows: Object.fromEntries(Object.entries(waterlineVaultTransfers).map(([vault, until]) => [vault, { until }])),
         morphoVaultOwners: ['0x0000aeB716a0DF7A9A1AAd119b772644Bc089dA8', '0x255c7705e8BB334DfCae438197f7C4297988085a', '0x0A0e559bc3b0950a7e448F0d4894db195b9cf8DD', '0xc01Ba42d4Bd241892B813FA8bD4589EAa4C60672'],
         morphoVaultV2Owners: [
           '0xec0Caa2CbAe100CEAaC91A665157377603a6B766', // Prime USDT, Prime ETH, High Yield Instant, Prime Instant
@@ -1253,6 +1266,7 @@ const configs: Record<string, CuratorConfig> = {
   "waterline": {
     vaults: {
       [CHAIN.ETHEREUM]: {
+        morphoVaultWindows: Object.fromEntries(Object.entries(waterlineVaultTransfers).map(([vault, from]) => [vault, { from }])),
         // Waterline, verified curator on api.morpho.org (curator 0xC5fA35a7, owner 0x5c48Cffd).
         // Same vault list as the Waterline TVL adapter.
         morpho: [
